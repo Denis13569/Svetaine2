@@ -1,0 +1,21 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: windguard-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: windguard
+      MYSQL_USER: windguard
+      MYSQL_PASSWORD: windguard_local_only
+      MYSQL_ROOT_PASSWORD: root_local_only
+    ports:
+      - "3307:3306"
+    volumes:
+      - windguard_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u windguard -pwindguard_local_only --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  windguard_mysql_data:
