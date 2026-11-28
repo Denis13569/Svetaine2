@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using WindGuard.Api.Auth;
 using WindGuard.Api.Contracts;
 using WindGuard.Api.Data;
 using WindGuard.Api.Domain;
@@ -7,9 +9,10 @@ using WindGuard.Api.Domain;
 namespace WindGuard.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/parks/{parkId:int}/turbines")]
 [Produces("application/json")]
-public sealed class TurbinesController(WindGuardDbContext db) : ControllerBase
+public sealed class TurbinesController(WindGuardDbContext db, ParkAccessService access) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PagedResult<TurbineResponse>>> List(
@@ -17,14 +20,16 @@ public sealed class TurbinesController(WindGuardDbContext db) : ControllerBase
         [FromQuery] string? search = null, [FromQuery] string? status = null)
     {
         if (!Paging.Valid(page, pageSize)) return BadRequest(Paging.Error);
-        if (!await db.Parks.AnyAsync(x => x.Id == parkId)) return NotFound();
-        var query = db.Turbines.AsNoTracking().Where(x => x.ParkId == parkId);
+        if (!await access.CanRead(User, parkId)) return Forbid();
+        if (!await db.Parks.AnyAsync(p => p.Id == parkId)) return NotFound();
+
+        var query = db.Turbines.AsNoTracking().Where(t => t.ParkId == parkId);
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(x => x.Name.Contains(search) || x.Model.Contains(search));
+            query = query.Where(t => t.Name.Contains(search) || t.Model.Contains(search));
         if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(x => x.Status == status);
+            query = query.Where(t => t.Status == status);
         var total = await query.CountAsync();
-        var items = await query.OrderBy(x => x.Id).Skip((page - 1) * pageSize)
+        var items = await query.OrderBy(t => t.Id).Skip((page - 1) * pageSize)
             .Take(pageSize).ToListAsync();
         return Ok(Paging.Create(items.Select(TurbineResponse.From).ToList(),
             page, pageSize, total, $"/api/parks/{parkId}/turbines"));
@@ -33,18 +38,22 @@ public sealed class TurbinesController(WindGuardDbContext db) : ControllerBase
     [HttpGet("{turbineId:int}")]
     public async Task<ActionResult<TurbineResponse>> Get(int parkId, int turbineId)
     {
+        if (!await access.CanRead(User, parkId)) return Forbid();
         var turbine = await db.Turbines.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == turbineId && x.ParkId == parkId);
+            .FirstOrDefaultAsync(t => t.Id == turbineId && t.ParkId == parkId);
         return turbine is null ? NotFound() : Ok(TurbineResponse.From(turbine));
     }
 
     [HttpPost]
     public async Task<ActionResult<TurbineResponse>> Create(int parkId, [FromBody] TurbineRequest request)
     {
-        if (!await db.Parks.AnyAsync(x => x.Id == parkId)) return NotFound();
-        if (await db.Turbines.AnyAsync(x => x.ParkId == parkId && x.Name == request.Name.Trim()))
-            return Conflict(new { message = "Šiame parke jėgainė tokiu pavadinimu jau egzistuoja." });
-        var turbine = new WindTurbine {
+        if (!await access.CanManage(User, parkId)) return Forbid();
+        if (!await db.Parks.AnyAsync(p => p.Id == parkId)) return NotFound();
+        if (await db.Turbines.AnyAsync(t => t.ParkId == parkId && t.Name == request.Name.Trim()))
+            return Conflict(new { message = "Jėgainės pavadinimas šiame parke jau naudojamas." });
+
+        var turbine = new WindTurbine
+        {
             ParkId = parkId, Name = request.Name.Trim(), Manufacturer = request.Manufacturer.Trim(),
             Model = request.Model.Trim(), RatedPowerKw = request.RatedPowerKw, Status = request.Status
         };
@@ -57,11 +66,12 @@ public sealed class TurbinesController(WindGuardDbContext db) : ControllerBase
     public async Task<ActionResult<TurbineResponse>> Update(
         int parkId, int turbineId, [FromBody] TurbineRequest request)
     {
-        var turbine = await db.Turbines.FirstOrDefaultAsync(x => x.Id == turbineId && x.ParkId == parkId);
+        if (!await access.CanManage(User, parkId)) return Forbid();
+        var turbine = await db.Turbines.FirstOrDefaultAsync(t => t.Id == turbineId && t.ParkId == parkId);
         if (turbine is null) return NotFound();
-        if (await db.Turbines.AnyAsync(x => x.ParkId == parkId &&
-            x.Id != turbineId && x.Name == request.Name.Trim()))
-            return Conflict(new { message = "Šiame parke jėgainė tokiu pavadinimu jau egzistuoja." });
+        if (await db.Turbines.AnyAsync(t => t.ParkId == parkId && t.Id != turbineId && t.Name == request.Name.Trim()))
+            return Conflict(new { message = "Jėgainės pavadinimas šiame parke jau naudojamas." });
+
         turbine.Name = request.Name.Trim();
         turbine.Manufacturer = request.Manufacturer.Trim();
         turbine.Model = request.Model.Trim();
@@ -71,13 +81,14 @@ public sealed class TurbinesController(WindGuardDbContext db) : ControllerBase
         return Ok(TurbineResponse.From(turbine));
     }
 
+    [Authorize(Roles = Roles.Administrator)]
     [HttpDelete("{turbineId:int}")]
     public async Task<IActionResult> Delete(int parkId, int turbineId)
     {
-        var turbine = await db.Turbines.FirstOrDefaultAsync(x => x.Id == turbineId && x.ParkId == parkId);
+        var turbine = await db.Turbines.FirstOrDefaultAsync(t => t.Id == turbineId && t.ParkId == parkId);
         if (turbine is null) return NotFound();
-        if (await db.Faults.AnyAsync(x => x.TurbineId == turbineId))
-            return Conflict(new { message = "Negalima šalinti jėgainės, turinčios gedimų įrašų." });
+        if (await db.Faults.AnyAsync(f => f.TurbineId == turbineId))
+            return Conflict(new { message = "Negalima šalinti jėgainės su gedimais." });
         db.Turbines.Remove(turbine);
         await db.SaveChangesAsync();
         return NoContent();
