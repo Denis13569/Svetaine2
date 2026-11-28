@@ -41,7 +41,7 @@ public sealed class ParksController(WindGuardDbContext db) : ControllerBase
     {
         var park = new WindPark {
             Name = request.Name.Trim(), Location = request.Location.Trim(),
-            Description = request.Description.Trim(), Status = request.Status
+            Description = request.Description?.Trim() ?? "", Status = request.Status
         };
         db.Parks.Add(park);
         await db.SaveChangesAsync();
@@ -55,7 +55,7 @@ public sealed class ParksController(WindGuardDbContext db) : ControllerBase
         if (park is null) return NotFound();
         park.Name = request.Name.Trim();
         park.Location = request.Location.Trim();
-        park.Description = request.Description.Trim();
+        park.Description = request.Description?.Trim() ?? "";
         park.Status = request.Status;
         await db.SaveChangesAsync();
         return Ok(ParkResponse.From(park));
