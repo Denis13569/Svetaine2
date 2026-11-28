@@ -116,6 +116,14 @@ if (app.Configuration.GetValue("Database:InitializeOnStartup", app.Environment.I
 if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/health", async (WindGuardDbContext db) =>
+    await db.Database.CanConnectAsync()
+        ? Results.Ok(new { status = "healthy" })
+        : Results.Problem("MySQL neprieinama.", statusCode: 503))
+    .AllowAnonymous()
+    .WithName("Health")
+    .WithTags("Health");
+
 app.MapControllers();
 app.Run();
 public partial class Program { }
