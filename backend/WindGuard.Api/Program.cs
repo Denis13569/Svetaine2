@@ -11,6 +11,7 @@ builder.Services.AddControllers().AddJsonOptions(options => {
 var connection = builder.Configuration.GetConnectionString("WindGuard")
     ?? throw new InvalidOperationException("Nenustatyta ConnectionStrings:WindGuard.");
 builder.Services.AddDbContext<WindGuardDbContext>(options => options.UseMySQL(connection));
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => options.SwaggerDoc("v1", new() {
     Title = "WindGuard REST API", Version = "v1",
