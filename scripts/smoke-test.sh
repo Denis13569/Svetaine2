@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-BASE="\${BASE_URL:-http://localhost:5070}"
+BASE="${BASE_URL:-http://localhost:5070}"
 response="$(mktemp)"
 trap 'rm -f "$response"' EXIT
 
 call() {
-  local expected="$1" method="$2" route="$3" payload="\${4:-}" actual
+  local expected="$1" method="$2" route="$3" payload="${4:-}" actual
   if [[ -n "$payload" ]]; then
     actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" -H 'Content-Type: application/json' --data "$payload")"
   else
