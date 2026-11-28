@@ -1,4 +1,4 @@
-name: Backend build
+name: Backend build and integration
 
 on:
   push:
@@ -18,3 +18,47 @@ jobs:
         run: dotnet restore backend/WindGuard.Api/WindGuard.Api.csproj
       - name: Build
         run: dotnet build backend/WindGuard.Api/WindGuard.Api.csproj --no-restore --configuration Release
+
+  integration:
+    needs: build
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: windguard
+          MYSQL_USER: windguard
+          MYSQL_PASSWORD: windguard_ci_password
+          MYSQL_ROOT_PASSWORD: root_ci_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u windguard -pwindguard_ci_password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__WindGuard: Server=127.0.0.1;Port=3306;Database=windguard;User=windguard;Password=windguard_ci_password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build backend/WindGuard.Api/WindGuard.Api.csproj --configuration Release
+      - name: Start API
+        run: |
+          dotnet run --no-build --configuration Release --no-launch-profile --project backend/WindGuard.Api/WindGuard.Api.csproj --urls http://localhost:5070 > /tmp/windguard-api.log 2>&1 &
+          echo $! > /tmp/windguard-api.pid
+          for i in $(seq 1 45); do
+            if curl --fail --silent http://localhost:5070/api/parks > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/windguard-api.log
+          exit 1
+      - name: HTTP CRUD, filtering and error checks
+        run: bash scripts/smoke-test.sh
+      - name: API logs on failure
+        if: failure()
+        run: cat /tmp/windguard-api.log || true
