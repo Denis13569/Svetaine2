@@ -1,4 +1,4 @@
-name: Backend build and integration
+name: WindGuard L1 + L2 build and MySQL integration
 
 on:
   push:
@@ -40,6 +40,9 @@ jobs:
     env:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__WindGuard: Server=127.0.0.1;Port=3306;Database=windguard;User=windguard;Password=windguard_ci_password
+      Jwt__SigningKey: CI_DEMONSTRATION_ONLY_This_Is_Not_A_Production_Secret_2026_abcdefgh
+      BootstrapAdmin__Email: admin@windguard.test
+      BootstrapAdmin__Password: TestOnlyPassword2026!
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -51,14 +54,21 @@ jobs:
         run: |
           dotnet run --no-build --configuration Release --no-launch-profile --project backend/WindGuard.Api/WindGuard.Api.csproj --urls http://localhost:5070 > /tmp/windguard-api.log 2>&1 &
           echo $! > /tmp/windguard-api.pid
-          for i in $(seq 1 45); do
-            if curl --fail --silent http://localhost:5070/api/parks > /dev/null; then exit 0; fi
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://localhost:5070/api/auth/me -o /dev/null; then
+              echo "API is ready"; exit 0
+            fi
+            if curl -s --output /dev/null --write-out '%{http_code}' http://localhost:5070/api/auth/me | grep -q '^401$'; then
+              echo "API is ready (protected endpoint returned 401)"; exit 0
+            fi
             sleep 2
           done
           cat /tmp/windguard-api.log
           exit 1
-      - name: HTTP CRUD, filtering and error checks
+      - name: L1 CRUD + HTTP tests with authenticated administrator
         run: bash scripts/smoke-test.sh
-      - name: API logs on failure
+      - name: L2 JWT, refresh, logout, three roles and ownership tests
+        run: bash scripts/auth-test.sh
+      - name: Logs on failure
         if: failure()
         run: cat /tmp/windguard-api.log || true
