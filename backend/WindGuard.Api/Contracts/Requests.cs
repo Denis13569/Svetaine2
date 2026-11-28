@@ -10,7 +10,7 @@ public sealed class ParkRequest
     public string Location { get; set; } = "";
     [StringLength(1000)]
     public string Description { get; set; } = "";
-    [RegularExpression("^(active|planned|inactive)$")]
+    [Required, RegularExpression("^(active|planned|inactive)$")]
     public string Status { get; set; } = "active";
 }
 
@@ -24,7 +24,7 @@ public sealed class TurbineRequest
     public string Model { get; set; } = "";
     [Range(typeof(decimal), "0.01", "100000.00")]
     public decimal RatedPowerKw { get; set; }
-    [RegularExpression("^(operating|stopped|maintenance)$")]
+    [Required, RegularExpression("^(operating|stopped|maintenance)$")]
     public string Status { get; set; } = "operating";
 }
 
@@ -34,8 +34,8 @@ public sealed class FaultRequest
     public string Title { get; set; } = "";
     [Required, StringLength(2000, MinimumLength = 5)]
     public string Description { get; set; } = "";
-    [RegularExpression("^(low|medium|high|critical)$")]
+    [Required, RegularExpression("^(low|medium|high|critical)$")]
     public string Priority { get; set; } = "medium";
-    [RegularExpression("^(new|in_progress|resolved|closed)$")]
+    [Required, RegularExpression("^(new|in_progress|resolved|closed)$")]
     public string Status { get; set; } = "new";
 }
