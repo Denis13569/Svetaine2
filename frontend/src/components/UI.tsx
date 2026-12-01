@@ -5,13 +5,15 @@ export function Modal({ title, children, onClose, footer, wide = false }: {
   title: string; children: ReactNode; onClose(): void; footer?: ReactNode; wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const priorOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     ref.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') closeRef.current();
       if (event.key === 'Tab') {
         const elements = [...(ref.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]') ?? [])];
         if (!elements.length) return;
@@ -22,7 +24,7 @@ export function Modal({ title, children, onClose, footer, wide = false }: {
     };
     document.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = priorOverflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
-  }, [onClose]);
+  }, []);
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div ref={ref} className={`modal ${wide ? 'modal--wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className="modal__head"><div><p className="eyebrow">WindGuard</p><h2>{title}</h2></div>

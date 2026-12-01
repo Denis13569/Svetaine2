@@ -46,6 +46,13 @@ export function DashboardPage() {
           <p>{title}</p><strong>{value}</strong><span>{note}</span>
         </article>)}
       </div>
+      <section className="dashboard-banner">
+        <div><p className="eyebrow eyebrow--light">VĖJO PARKŲ KONTROLĖ</p>
+          <strong>Vieninga priežiūra.<br />Geriau valdomi sprendimai.</strong>
+          <p>Matykite svarbiausią techninę informaciją be papildomų sistemų.</p>
+        </div>
+        <img src="/wind-farm.svg" alt="Vėjo jėgainių parko peizažas" />
+      </section>
       <div className="dashboard-grid">
         <section className="panel">
           <div className="panel__heading"><div><p className="eyebrow">PARKŲ PORTFELIS</p><h2>Parkų apžvalga</h2></div><Link className="text-link" to="/parks">Visi parkai <ArrowRight size={16} /></Link></div>
