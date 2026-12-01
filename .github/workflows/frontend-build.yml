@@ -1,0 +1,28 @@
+name: WindGuard L3 frontend build
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main, "feature/l2-jwt-auth-azure"]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install npm packages
+        run: npm install --no-audit --no-fund
+      - name: TypeScript validation and Vite production build
+        run: npm run build
+      - name: Verify static hosting fallback and image
+        run: |
+          test -f dist/index.html
+          test -f dist/staticwebapp.config.json
+          test -f dist/wind-farm.svg
