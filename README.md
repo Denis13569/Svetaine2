@@ -105,5 +105,4 @@ nestandartiniai šriftai, modalai, animacijos ir toast pranešimai.
 [gedimo forma](docs/wireframes/03-fault-modal.svg).
 Frontend testavimui GitHub Actions vykdo `npm run build`.
 
-**Debesija:** paruošta Azure Static Web Apps SPA konfigūracija, bet pats frontend ir backend dar
-nėra publikuoti Azure; tam reikia Azure išteklių ir tinkamai sukonfigūruotų CORS/API URL.
+
