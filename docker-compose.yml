@@ -9,7 +9,7 @@ services:
       MYSQL_PASSWORD: windguard_local_only
       MYSQL_ROOT_PASSWORD: root_local_only
     ports:
-      - "3307:3306"
+      - "3308:3306"
     volumes:
       - windguard_mysql_data:/var/lib/mysql
     healthcheck:

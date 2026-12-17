@@ -95,4 +95,4 @@ Kolekcijų atsakymai turi items, page, pageSize, total, totalPages ir links (sel
 | Demonstracija ir klaidų testai | GitHub Actions / scripts/smoke-test.sh |
 | Git saugykla | Denis13569/Svetaine |
 
-L1 nenumato autentifikacijos; JWT, refresh token ir trys rolės realizuojami L2.
+Visoms 15 operacijų reikia JWT. Prisijunkite per POST /api/auth/login ir siųskite antraštę `Authorization: Bearer <accessToken>`. Prieiga priklauso nuo rolės ir parko narystės. Be galiojančio žetono API grąžina 401, o neturint teisių – 403. Swagger dokumentacija pasiekiama kūrimo aplinkoje.

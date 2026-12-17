@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-BASE="${BASE_URL:-http://localhost:5070}"
+BASE="http://localhost:5070"
 response="$(mktemp)"
 trap 'rm -f "$response"' EXIT
 
 call() {
   local expected="$1" method="$2" route="$3" payload="${4:-}" actual
   if [[ -n "$payload" ]]; then
-    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" -H 'Content-Type: application/json' --data "$payload")"
+    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" \
+      -H 'Content-Type: application/json' -H "Authorization: Bearer $ACCESS" --data "$payload")"
   else
-    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route")"
+    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" \
+      -H "Authorization: Bearer $ACCESS")"
   fi
   if [[ "$actual" != "$expected" ]]; then
     printf 'FAIL %s %s: expected %s, got %s\n' "$method" "$route" "$expected" "$actual" >&2
@@ -19,13 +21,17 @@ call() {
   printf 'OK %s %s = %s\n' "$method" "$route" "$actual"
 }
 
+ACCESS="$(curl -sS "$BASE/api/auth/login" -H 'Content-Type: application/json' \
+  -d '{"email":"admin@windguard.test","password":"TestOnlyPassword2026!"}' | jq -r '.accessToken')"
+[[ "$ACCESS" != "null" && -n "$ACCESS" ]] || { echo "No administrator token" >&2; exit 1; }
+
 call 200 GET '/health'
 jq -e '.status == "healthy"' "$response" >/dev/null
 call 200 GET '/swagger/v1/swagger.json'
 jq -e '.paths["/api/parks"] != null' "$response" >/dev/null
 
-call 200 GET '/api/parks?page=1&pageSize=5'
-jq -e '.total >= 5 and (.items | length) == 5 and .links.next.href != null' "$response" >/dev/null
+call 200 GET '/api/parks?page=1&pageSize=2'
+jq -e '.total >= 5 and (.items | length) == 2 and .links.next.href != null' "$response" >/dev/null
 call 400 GET '/api/parks?page=0'
 call 400 GET '/api/parks?pageSize=101'
 call 400 GET '/api/parks?page=2147483647&pageSize=100'
@@ -46,7 +52,10 @@ TURBINE="$(jq -r '.id' "$response")"
 jq -e '.links.faults.href != null' "$response" >/dev/null
 call 409 POST "/api/parks/$PARK/turbines" '{"name":"CI-WT1","manufacturer":"Vestas","model":"V126","ratedPowerKw":3450,"status":"operating"}'
 call 409 DELETE "/api/parks/$PARK"
-call 200 GET "/api/parks/$PARK/turbines"
+call 200 GET "/api/parks/$PARK/turbines?search=Vestas&status=operating"
+jq -e '.total == 1 and (.links.self.href | contains("search=Vestas") and contains("status=operating"))' "$response" >/dev/null
+call 200 GET "/api/parks/$PARK/turbines?search=NoMatch"
+jq -e '.total == 0' "$response" >/dev/null
 call 200 GET "/api/parks/$PARK/turbines/$TURBINE"
 call 404 GET "/api/parks/999999/turbines/$TURBINE"
 call 200 PUT "/api/parks/$PARK/turbines/$TURBINE" '{"name":"CI-WT1","manufacturer":"Vestas","model":"V126","ratedPowerKw":3450,"status":"maintenance"}'

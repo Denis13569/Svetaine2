@@ -1,4 +1,6 @@
-# Tolimesnis „WindGuard“ planas
+# Pradinis L2 ir L3 planas
+
+Šis dokumentas yra istorinis. Dabartinę projekto būseną ir paleidimo instrukcijas rasite [README](../README.md).
 
 ## L2 – JWT autorizacija
 

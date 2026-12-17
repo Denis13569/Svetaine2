@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="490" viewBox="0 0 1000 490" role="img" aria-labelledby="title desc">
+<title id="title">Vėjo jėgainių parkas</title><desc id="desc">Originali vektorinė kalvų ir vėjo jėgainių iliustracija.</desc>
+<defs>
+<linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#1b5b61" stop-opacity="0" offset="0"/><stop stop-color="#317c70" stop-opacity=".85" offset="1"/></linearGradient>
+<linearGradient id="hill" x1="0" x2="1"><stop stop-color="#336c66" offset="0"/><stop stop-color="#68a68c" offset="1"/></linearGradient>
+<linearGradient id="grass" x1="0" x2="1"><stop stop-color="#1f5554" offset="0"/><stop stop-color="#3b7e69" offset="1"/></linearGradient>
+<filter id="glow"><feGaussianBlur stdDeviation="26"/></filter>
+</defs>
+<ellipse cx="675" cy="80" rx="186" ry="80" fill="#a5d5a4" opacity=".17" filter="url(#glow)"/>
+<circle cx="760" cy="104" r="52" fill="#dbe9c0" opacity=".8"/>
+<path d="M0 300C140 275 219 288 337 311C469 333 551 278 701 269C838 261 915 294 1000 281V490H0Z" fill="url(#hill)" opacity=".75"/>
+<path d="M0 351C130 293 264 335 361 351C486 369 601 314 731 329C850 342 925 309 1000 324V490H0Z" fill="url(#grass)"/>
+<path d="M0 408C181 375 284 405 380 402C541 399 653 356 753 376C868 397 921 377 1000 380V490H0Z" fill="#153f47" opacity=".72"/>
+<g fill="none" stroke="#dcf2e7" stroke-width="2.6" stroke-linecap="round" opacity=".9">
+<path d="M190 356L193 202"/><path d="M193 202L195 107"/><path d="M195 202L119 176"/><path d="M195 202L233 275"/>
+<path d="M485 348L486 142"/><path d="M486 142L489 17"/><path d="M486 142L384 181"/><path d="M486 142L552 225"/>
+<path d="M795 339L796 194"/><path d="M796 194L803 110"/><path d="M796 194L728 235"/><path d="M796 194L840 258"/>
+</g>
+<g fill="#e7f4e4"><circle cx="195" cy="202" r="8"/><circle cx="486" cy="142" r="10"/><circle cx="796" cy="194" r="8"/></g>
+<g fill="none" stroke="#d4ead7" opacity=".25"><path d="M50 290C250 240 370 267 481 250"/><path d="M550 255C710 210 805 228 943 244"/><path d="M30 437C240 404 310 437 473 410"/><path d="M600 421C740 402 807 416 981 397"/></g>
+<g fill="#b4d9b6" opacity=".33"><circle cx="101" cy="402" r="3"/><circle cx="260" cy="370" r="4"/><circle cx="375" cy="421" r="2"/><circle cx="675" cy="375" r="4"/><circle cx="922" cy="414" r="3"/></g>
+</svg>
