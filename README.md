@@ -1,108 +1,175 @@
 # WindGuard – vėjo jėgainių parkų ir gedimų valdymo sistema
 
-**1 ir 2 laboratoriniai darbai.** ASP.NET Core 10 + EF Core + MySQL + OpenAPI + JWT (3 rolės, refresh token, logout). Trečiajame laboratoriniame bus React + TypeScript frontend.
+[Atidaryti svetainę](https://stwindguardstudent.z1.web.core.windows.net/) · [Patikrinti API būseną](https://app-windguard-api-cafkd4ctdvfgczgu.swedencentral-01.azurewebsites.net/health)
 
-## Paleidimas Windows / PowerShell
+**T120B165 · Saityno taikomųjų programų projektavimas · L1–L3**
 
-Reikia .NET 10 SDK, Docker Desktop, Postman.
+## Projekto uždavinys
+
+Kai gedimai registruojami atskiruose failuose ir žinutėse, parko valdytojui sunku nustatyti, kurią jėgainę reikia tikrinti pirmiausia ir kas už ją atsakingas. „WindGuard“ vienoje vietoje susieja parkus, jėgaines, gedimų pranešimus ir atsakingus technikus.
+
+Pavyzdžiui, technikas pastebi, kad kaista generatorius. Pasirinkęs parką ir jėgainę, jis aprašo požymius bei nurodo prioritetą. Valdytojas gali paskirti darbą kitam to paties parko technikui. Atsakingas technikas atnaujina gedimo būseną, o valdytojas suvestinėje mato, kiek aktyvių ir kritinių gedimų dar liko.
+
+Sistema remiasi naudotojų įvestais duomenimis. Ji nerenka telemetrijos ir nuotoliniu būdu nevaldo jėgainių.
+
+## Naudotojai ir teisės
+
+| Vaidmuo | Ką gali atlikti |
+| --- | --- |
+| Technikas (`technician`) | Matyti priskirtų parkų duomenis, registruoti gedimus ir redaguoti tik jam paskirtus gedimus. Jo užregistruotas gedimas automatiškai priskiriamas jam. |
+| Parko valdytojas (`manager`) | Redaguoti priskirtus parkus, įtraukti ir atnaujinti jėgaines, tvarkyti gedimus ir skirti užduotis parko technikams. |
+| Administratorius (`administrator`) | Valdyti visus parkus, jėgaines ir gedimus, keisti naudotojų vaidmenis bei narystes. Tik administratorius gali sukurti ar pašalinti parką ir pašalinti jėgainę. |
+
+**Po registracijos parkų sąrašas tuščias?** Nauja paskyra gauna techniko vaidmenį. Administratorius turi priskirti naudotoją bent vienam parkui. Pakeitus vaidmenį reikia prisijungti iš naujo.
+
+## Sistemos architektūra ir diegimas
+
+```mermaid
+flowchart LR
+    subgraph client["Naudotojo įrenginys"]
+        browser["Interneto naršyklė"]
+    end
+    subgraph azure["Microsoft Azure"]
+        web["Azure Blob Storage<br/>HTML, CSS ir JavaScript"]
+        api["Azure App Service<br/>ASP.NET Core 10 · WindGuard.Api.dll"]
+        db[("MySQL<br/>WindGuard DB")]
+    end
+    browser <-->|HTTPS| web
+    browser <-->|HTTPS / JSON| api
+    api <-->|SQL / TLS| db
+```
+
+Naršyklė atsisiunčia „React“ programą iš „Azure Blob Storage“. Prisijungimo ir duomenų užklausas ji siunčia tiesiai į „Azure App Service“. API tikrina naudotojo teises ir per „Entity Framework Core“ kreipiasi į „MySQL“. Naršyklė tiesioginės prieigos prie duomenų bazės neturi.
+
+| Dalis | Technologijos ir kodas |
+| --- | --- |
+| Naudotojo sąsaja | [React 19, TypeScript, Vite](frontend/), „React Router“, „Lucide“ SVG piktogramos |
+| REST API | [ASP.NET Core 10 kontroleriai](backend/WindGuard.Api/Controllers/), [užklausų ir atsakymų modeliai](backend/WindGuard.Api/Contracts/) |
+| Prieigos valdymas | [JWT išdavimas](backend/WindGuard.Api/Auth/TokenService.cs), [parkų ir gedimų prieigos taisyklės](backend/WindGuard.Api/Auth/ParkAccessService.cs) |
+| Duomenys | [EF Core duomenų modelis](backend/WindGuard.Api/Data/WindGuardDbContext.cs), [demonstraciniai įrašai](backend/WindGuard.Api/Data/DemoSeeder.cs) |
+
+## Vietinis paleidimas
+
+Reikia .NET 10 SDK, „Docker Desktop“ su „Docker Compose“, „Node.js“ 22 su npm ir „PowerShell“ 7.1 arba naujesnės versijos. Naudokite du terminalus. Abu atverkite projekto šakniniame aplanke, kuriame yra [docker-compose.yml](docker-compose.yml).
+
+### 1. Paleiskite „MySQL“ pirmame terminale
+
+Įjunkite „Docker Desktop“ ir vykdykite
 
 ```powershell
 docker compose up -d --wait
+docker compose ps
 ```
 
-**JWT slapto rakto ir administratoriaus slaptažodžio į Git nekelkite.** Vykdykite projekto šakniniame kataloge:
+Konteineryje veikia „MySQL“ 8.4. Vietinė API jungiasi per `127.0.0.1:3308`, konteinerio viduje naudojamas `3306` prievadas. Pakeitę prievadą, suderinkite jį su [kūrimo aplinkos konfigūracija](backend/WindGuard.Api/appsettings.Development.json).
+
+### 2. Pirmą kartą nustatykite vietines paslaptis
+
+Jei jau turite veikiantį JWT raktą ir administratorių, pereikite prie 3 žingsnio. Naujoje aplinkoje naudokite atskirą vietinį slaptažodį. Šios komandos sugeneruoja atsitiktinį pasirašymo raktą ir išsaugo nustatymus per `dotnet user-secrets`.
 
 ```powershell
-$p = "backend/WindGuard.Api/WindGuard.Api.csproj"
+$project = "backend/WindGuard.Api/WindGuard.Api.csproj"
 $key = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
-dotnet user-secrets set "Jwt:SigningKey" "$key" --project $p
-dotnet user-secrets set "BootstrapAdmin:Email" "admin@windguard.local" --project $p
-dotnet user-secrets set "BootstrapAdmin:Password" "PAKEISKITE_SAVO_ILGU_UNIKALIU_SLAPTAZODZIU" --project $p
+$password = Read-Host "Vietinio administratoriaus slaptažodis (bent 12 simbolių)" -MaskInput
+if ($password.Length -lt 12) { throw "Slaptažodis per trumpas." }
+dotnet user-secrets set "Jwt:SigningKey" $key --project $project
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@windguard.local" --project $project
+dotnet user-secrets set "BootstrapAdmin:Password" $password --project $project
+Remove-Variable key, password
 ```
 
-Pavyzdinį slaptažodį **pakeiskite savo** (ne trumpesniu nei 12 simbolių). Admin paskyra automatiškai sukuriama tik jeigu tokios rolės naudotojo dar nėra.
+Administratoriaus paskyra sukuriama tik tada, kai duomenų bazėje dar nėra administratoriaus. Pakeitus `BootstrapAdmin:Password` esamos paskyros slaptažodis nepasikeis. Nekelkite raktų, slaptažodžių ar žetonų į „Git“.
+
+### 3. Paleiskite API pirmame terminale
 
 ```powershell
-dotnet restore backend/WindGuard.Api/WindGuard.Api.csproj
-dotnet build backend/WindGuard.Api/WindGuard.Api.csproj
 dotnet run --project backend/WindGuard.Api/WindGuard.Api.csproj --launch-profile http
 ```
 
-- Swagger: http://localhost:5070/docs
-- OpenAPI: http://localhost:5070/swagger/v1/swagger.json
-- API: http://localhost:5070/api/parks (be JWT nuo L2 teisingai grąžina 401)
+Kūrimo aplinkoje API paleidimo metu paruošia duomenų bazę. Jei parkų lentelė tuščia, įrašomi demonstraciniai duomenys.
 
-**MySQL**: vietinis Docker konteineris 3307 prievade (arba jūsų anksčiau pakeistame 3308). Prievado numeris turi sutapti tarp docker-compose.yml ir backend/WindGuard.Api/appsettings.Development.json. Jei MySQL duomenų tomas jau sukurtas, jo slaptažodis nepasikeis vien pakeitus compose failą. **Nevykdykite docker compose down -v**, jeigu reikia išsaugoti duomenis.
+| Adresas | Laukiamas rezultatas |
+| --- | --- |
+| [API būsena](http://localhost:5070/health) | `200` ir `{"status":"healthy"}`, kai API gali prisijungti prie duomenų bazės |
+| [Swagger UI](http://localhost:5070/docs) | Interaktyvi dokumentacija kūrimo aplinkoje |
+| [OpenAPI JSON](http://localhost:5070/swagger/v1/swagger.json) | Pagal kodą sugeneruotas API aprašas |
+| [Parkų sąrašas](http://localhost:5070/api/parks) | Be galiojančio žetono grąžinamas `401` |
 
-## 1 laboratorinis – REST API
-
-Hierarchija: Parkas (1:N) Jėgainė (1:N) Gedimas. Visiems trims objektams: CREATE, READ, UPDATE, DELETE, LIST – iš viso 15 metodų. Yra puslapiavimas, filtravimas, hypermedia, suvestinė ir teisingi HTTP statuso kodai.
-
-## 2 laboratorinis – JWT ir rolės
-
-| HTTP | API adresas | Paskirtis |
-|---|---|---|
-| POST | /api/auth/register | Registracija. Naujas naudotojas visada technician. |
-| POST | /api/auth/login | Pasirašyto JWT ir refresh token gavimas. |
-| POST | /api/auth/refresh | Rotate refresh token, grąžina naują porą. |
-| POST | /api/auth/logout | Atšaukia visus naudotojo žetonus. |
-| GET | /api/auth/me | Prisijungusio naudotojo duomenys. |
-| GET | /api/users | Tik administratorius. |
-| PUT | /api/users/{userId}/role | Administratorius keičia rolę. |
-| GET, POST | /api/parks/{parkId}/members | Administratorius priskiria naudotojus. |
-| DELETE | /api/parks/{parkId}/members/{userId} | Administratorius panaikina prieigą. |
-| PUT | /api/parks/{parkId}/turbines/{turbineId}/faults/{faultId}/assignment | Valdytojas paskiria techniką. |
-
-**Rolės**: administrator (visa sistema), manager (priskirti parkai), technician (priskirti parkai ir tik jam priskirtų gedimų keitimas). Prisiregistravęs naudotojas automatiškai negauna jokio parko teisių.
-
-JWT turi sub (naudotojo ID), role, ver (sesijos atšaukimo versija), jti. Access token galioja 15 min., refresh – 7 dienas. Refresh token saugomas MySQL tik SHA-256 maišos pavidalu, po panaudojimo senasis atšaukiamas. Logout panaikina žetonų galiojimą, įskaitant dar nepasibaigusį access token.
-
-**Postman:** importuokite postman/WindGuard-L1.postman_collection.json. Kolekcijos kintamuosiuose užpildykite adminEmail, adminPassword ir testPassword (bent 12 simbolių). Paleiskite aplanką 00 – L2 JWT + rolės; po to galima tikrinti L1 15 metodų.
-
-**Klaidos:** 401 – neteisingas/nepateiktas JWT, 403 – neturima teisė į konkretų parką ar veiksmą. Papildomi testai scripts/auth-test.sh; GitHub Actions atlieka bandymus su MySQL.
-
-## Duomenų bazės suderinamumas
-
-Senoji L1 DB buvo kuriama per EF EnsureCreated. L2 nešalindamas jau esančių parkų, jėgainių ar gedimų įrašų prideda users, park_memberships, refresh_tokens ir fault_assignments lenteles su CREATE TABLE IF NOT EXISTS. Tai laboratorinio atnaujinimo strategija; ateityje ją reikia pakeisti EF Core migracijomis ir atsarginėmis kopijomis.
-
-## Azure diegimas
-
-Žr. [Azure diegimo instrukciją](infra/azure/README.md). Rankinis GitHub Actions deploy workflow tik publikuoja į jau sukurtą Azure App Service; **nemokamų ar mokamų debesijos išteklių jis pats nekuria**. Secrets laikomi Azure App Service nustatymuose, o ne Git.
-
-## Kodo struktūra
-
-- backend/WindGuard.Api/Auth/ – JWT generavimas, teisių tikrinimas.
-- backend/WindGuard.Api/Controllers/ – REST, prisijungimas, naudotojai.
-- backend/WindGuard.Api/Data/ – EF Core, testinių duomenų įrašymas, L2 schema.
-- backend/WindGuard.Api/Domain/ – esybės ir rolės.
-- postman/ – L1 + L2 demonstracija.
-- scripts/ – integraciniai tikrinimai.
-- .github/workflows/ – CI ir pasirenkamas Azure publikavimas.
-
-Šioje versijoje frontend dar nėra; jis bus kuriamas 3 laboratorinio metu.
-
-
-## 3 laboratorinis – React + TypeScript naudotojo sąsaja
-
-Frontend yra kataloge [frontend/](frontend/), pilnos instrukcijos – [frontend/README.md](frontend/README.md).
-Prijunkite veikiančią L2 API ir antrame PowerShell lange vykdykite:
+### 4. Paleiskite sąsają antrame terminale
 
 ```powershell
-cd frontend
-npm install
+Set-Location frontend
+npm ci
 npm run dev
 ```
 
-Svetainė: **http://localhost:5173**. Vite persiunčia `/api` užklausas į `http://localhost:5070`.
+Atidarykite [http://127.0.0.1:5173](http://127.0.0.1:5173) ir prisijunkite vietinio administratoriaus duomenimis. Vietiniams bandymams `VITE_API_BASE_URL` palikite tuščią. [„Vite“ konfigūracija](frontend/vite.config.ts) persiunčia `/api` ir `/health` užklausas į `http://127.0.0.1:5070`.
 
-UI realizuota registracija, prisijungimas, JWT atnaujinimas ir atsijungimas; trijų esybių CRUD formos,
-filtravimas, puslapiavimas, administratoriaus rolės/parkų teisių valdymas ir gedimų priskyrimas technikui.
-Naudojamas responsive dizainas, mobilus hamburgeris, originali SVG iliustracija, vektorinės ikonėlės,
-nestandartiniai šriftai, modalai, animacijos ir toast pranešimai.
+Norėdami sustabdyti API ir sąsają, abiejuose terminaluose paspauskite `Ctrl+C`. Projekto šaknyje vykdykite `docker compose stop`. Komanda `docker compose down -v` pašalina ir duomenų tomą.
 
-**Wireframe** prototipai: [apžvalga](docs/wireframes/01-dashboard.svg),
-[parkai](docs/wireframes/02-parks.svg),
-[gedimo forma](docs/wireframes/03-fault-modal.svg).
-Frontend testavimui GitHub Actions vykdo `npm run build`.
+## L1 · REST API
 
+Vienas parkas turi daug jėgainių, o viena jėgainė gali turėti daug gedimų. API tikrina, ar adrese nurodyta jėgainė priklauso parkui ir ar gedimas priklauso jėgainei.
 
+| Objektas | Sąrašas ir kūrimas (`GET`, `POST`) | Vienas įrašas (`GET`, `PUT`, `DELETE`) |
+| --- | --- | --- |
+| Parkas | `/api/parks` | `/api/parks/{parkId}` |
+| Jėgainė | `/api/parks/{parkId}/turbines` | `/api/parks/{parkId}/turbines/{turbineId}` |
+| Gedimas | `/api/parks/{parkId}/turbines/{turbineId}/faults` | `/api/parks/{parkId}/turbines/{turbineId}/faults/{faultId}` |
+
+Šios 15 operacijų aprašytos [L1 dokumentacijoje](docs/L1_API.md). Sąrašai palaiko paiešką (`search`), būsenos filtrą (`status`) ir puslapiavimą (`page`, `pageSize` nuo 1 iki 100). Gedimus galima filtruoti ir pagal prioritetą. Navigacijos nuorodos `links` išlaiko pasirinktus filtrus.
+
+```http
+GET /api/parks/1/turbines/2/faults?priority=high&page=1&pageSize=10
+Authorization: Bearer <JWT>
+```
+
+`GET /api/parks/{parkId}/summary` sujungia parko, jėgainių ir gedimų duomenis. Aktyviais laikomi nauji (`new`) ir vykdomi (`in_progress`) gedimai. Jei parke dar yra jėgainių arba jėgainėje liko gedimų, šalinimo užklausa grąžina `409`.
+
+## L2 · Prisijungimas ir prieigos valdymas
+
+| Metodas | Kelias | Paskirtis |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Sukurti techniko paskyrą |
+| POST | `/api/auth/login` | Gauti prieigos ir atnaujinimo žetonus |
+| POST | `/api/auth/refresh` | Pakeisti atnaujinimo žetoną nauja žetonų pora |
+| POST | `/api/auth/logout` | Atšaukti visas naudotojo sesijas |
+| GET | `/api/auth/me` | Gauti profilį ir parkų narystes |
+| GET | `/api/users` | Peržiūrėti paskyras |
+| PUT | `/api/users/{userId}/role` | Keisti vaidmenį |
+| GET, POST | `/api/parks/{parkId}/members` | Peržiūrėti narius arba pridėti narį |
+| DELETE | `/api/parks/{parkId}/members/{userId}` | Panaikinti narystę |
+| GET | `/api/parks/{parkId}/technicians` | Gauti aktyvius parko technikus |
+| GET, PUT | `/api/parks/{parkId}/turbines/{turbineId}/faults/{faultId}/assignment` | Sužinoti arba paskirti atsakingą techniką |
+
+Pagal numatytuosius nustatymus JWT galioja 15 minučių, atnaujinimo žetonas – 7 dienas. „MySQL“ saugoma tik atnaujinimo žetono SHA-256 maišos reikšmė. Atsijungus serveris padidina `TokenVersion` ir atšaukia aktyvius atnaujinimo žetonus. `401` reiškia, kad nepavyko patvirtinti tapatybės, o `403` – kad prisijungusiam naudotojui trūksta teisių.
+
+## L3 · Naudotojo sąsaja
+
+Apžvalgoje rodomi parkų, jėgainių ir aktyvių gedimų skaičiai. Pasirinkus parką galima atverti jėgaines, o pasirinkus jėgainę – jos gedimų sąrašą. Kūrimo ir redagavimo formos atveriamos modaliniuose languose. Mažame ekrane šoninis meniu suskleidžiamas.
+
+**Sąsajos eskizai** · [Apžvalga](docs/wireframes/01-dashboard.svg) · [Parkai](docs/wireframes/02-parks.svg) · [Gedimo registravimas](docs/wireframes/03-fault-modal.svg)
+
+## Testavimas
+
+**Visą „Postman“ kolekciją vykdykite tik su atskira vietine demonstracine duomenų baze.** Ji sukuria naudotojų paskyras, keičia narystes ir bando pašalinti parką Nr. 1. Jei parke nėra jėgainių, šalinimas gali pavykti.
+
+1. Importuokite [„WindGuard“ kolekciją](postman/WindGuard-L1.postman_collection.json) į „Postman“.
+2. Skiltyje **Variables** nustatykite `baseUrl` į `http://localhost:5070`. Įrašykite vietinius `adminEmail` ir `adminPassword` bei atskirą `testPassword` iš 12–128 simbolių. Patikrinkite, ar pasirinkta aplinka neperrašo šių reikšmių.
+3. Patikrinkite, kad demonstracinis parkas Nr. 1 egzistuoja ir turi jėgainių. Kolekciją paleiskite vieną kartą pradine tvarka, kad žetonai ir sukurti identifikatoriai būtų perduoti kitoms užklausoms.
+
+| Aplankas | Užklausos | Tikrinama |
+| --- | ---: | --- |
+| 00 | 15 | Prisijungimas, vaidmenys, prieiga prie parko, žetonų atnaujinimas ir atšaukimas |
+| 01 | 15 | Parko, jėgainės ir gedimo kūrimas, peržiūra, keitimas ir šalinimas |
+| 02 | 7 | Suvestinė ir numatytos klaidos |
+
+37 užklausos apima ir neigiamus atvejus. Vertinkite `Passed` ir `Failed` rezultatus, nes dalis testų tikisi `400`, `401`, `403`, `404` arba `409`.
+
+[API patikra](.github/workflows/backend-build.yml) naudoja „MySQL“ ir vykdo [CRUD testus](scripts/smoke-test.sh) bei [prieigos testus](scripts/auth-test.sh). [Sąsajos patikra](.github/workflows/frontend-build.yml) vykdo `npm ci` ir `npm run build` bei tikrina sugeneruotus failus.
+
+## Diegimas ir duomenų bazė
+
+- **API.** [Rankinė „GitHub Actions“ diegimo eiga](.github/workflows/deploy-azure.yml) skirta esamai „Azure App Service“ programai. Ji paleidžiama iš `main` ir nekuria naujų debesijos išteklių. [„Azure“ konfigūracija](infra/azure/README.md) aprašo būtinus nustatymus.
+- **Svetainė.** Prieš vykdydami `npm run build` aplanke `frontend` nustatykite `VITE_API_BASE_URL` į API adresą `https://app-windguard-api-cafkd4ctdvfgczgu.swedencentral-01.azurewebsites.net`. Aplanko `frontend/dist` turinys publikuojamas „Azure Blob Storage“ konteineryje `$web`. API CORS nustatymuose leidžiama svetainės kilmė `https://stwindguardstudent.z1.web.core.windows.net`.
+- **Schema.** Kai įjungtas `Database:InitializeOnStartup`, API naudoja `EnsureCreated` ir [papildomą schemos inicijavimą](backend/WindGuard.Api/Data/AuthSchemaInitializer.cs) naudotojų, narysčių, žetonų ir gedimų priskyrimo lentelėms. `EnsureCreated` neatnaujina esamų lentelių struktūros. Prieš keisdami schemą paruoškite atsarginę kopiją ir migraciją.
