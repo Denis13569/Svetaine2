@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks/1"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 409", () => pm.response.to.have.status(409));
+      pm.test("JSON atsakymas", () => pm.response.to.be.json);
+    language: text/javascript
+order: 7000

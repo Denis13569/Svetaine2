@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users/{{managerId}}/role"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "role": "manager"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("accessToken", pm.collectionVariables.get("adminToken"));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", ()=>pm.response.to.have.status(200));
+      pm.test("Valdytojo rolė",()=>pm.expect(pm.response.json().role).to.eql("manager"));
+    language: text/javascript
+order: 5000

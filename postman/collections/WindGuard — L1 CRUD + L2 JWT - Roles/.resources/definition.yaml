@@ -1,0 +1,26 @@
+$kind: collection
+name: WindGuard — L1 CRUD + L2 JWT / Roles
+description: L1 15 CRUD/LIST ir L2 JWT, refresh, logout, 3 rolės, parkų prieigos ribojimas. Prieš L1 testus paleiskite L2 'Prisijungti admin'.
+variables:
+  baseUrl: http://localhost:5070
+  parkId: ""
+  turbineId: ""
+  faultId: ""
+  adminEmail: ""
+  adminPassword: ""
+  testPassword: ""
+  accessToken: ""
+  adminToken: ""
+  techEmail: ""
+  managerEmail: ""
+  techId: ""
+  managerId: ""
+  techToken: ""
+  techRefreshToken: ""
+  managerToken: ""
+auth:
+  - id: 8d01dbd0-68a0-4ba4-a375-0e9b98c51bbf
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{accessToken}}"

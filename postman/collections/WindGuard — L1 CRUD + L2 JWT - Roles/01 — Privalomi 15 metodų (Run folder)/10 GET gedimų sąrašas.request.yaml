@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks/{{parkId}}/turbines/{{turbineId}}/faults?priority=high"
+method: GET
+queryParams:
+  priority: high
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("JSON atsakymas", () => pm.response.to.be.json);
+    language: text/javascript
+order: 10000

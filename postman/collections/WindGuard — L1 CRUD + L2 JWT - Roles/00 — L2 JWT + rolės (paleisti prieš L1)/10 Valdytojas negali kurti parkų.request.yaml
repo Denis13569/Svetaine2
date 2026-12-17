@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Negalimas parkas",
+      "location": "Kaunas",
+      "status": "active"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("accessToken", pm.collectionVariables.get("managerToken"));
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("HTTP 403", ()=>pm.response.to.have.status(403));
+    language: text/javascript
+order: 10000

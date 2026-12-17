@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks/{{parkId}}/turbines/{{turbineId}}/faults/{{faultId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Generatoriaus perkaitimas",
+      "description": "Testinis signalas iš generatoriaus aušinimo sistemos.",
+      "priority": "high",
+      "status": "in_progress"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("JSON atsakymas", () => pm.response.to.be.json);
+    language: text/javascript
+order: 12000

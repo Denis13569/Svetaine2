@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks/1"
+method: GET
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("accessToken", pm.collectionVariables.get("managerToken"));
+    language: text/javascript
+  - type: afterResponse
+    code: pm.test("HTTP 200", ()=>pm.response.to.have.status(200));
+    language: text/javascript
+order: 9000

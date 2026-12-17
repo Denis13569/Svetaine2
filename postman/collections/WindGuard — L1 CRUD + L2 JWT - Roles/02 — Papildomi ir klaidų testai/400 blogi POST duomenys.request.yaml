@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "",
+      "location": "",
+      "status": "WRONG"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", () => pm.response.to.have.status(400));
+      pm.test("JSON atsakymas", () => pm.response.to.be.json);
+    language: text/javascript
+order: 4000

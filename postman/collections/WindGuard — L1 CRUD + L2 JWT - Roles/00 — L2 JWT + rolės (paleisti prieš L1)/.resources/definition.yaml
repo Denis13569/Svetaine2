@@ -1,0 +1,3 @@
+$kind: collection
+description: "Prieš Run folder: Collection Variables adminEmail, adminPassword ir testPassword (bent 12 simbolių) turi būti užpildyti. Administratorius turi būti sukurtas per BootstrapAdmin nustatymus. Pagal nutylėjimą naudojamas demonstracinis parkas #1."
+order: 1000

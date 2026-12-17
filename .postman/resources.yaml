@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: b32e7710-cf1c-4db5-83eb-70cbf7082ad9
+
+cloudResources:
+  collections:
+    ../postman/collections/WindGuard — L1 CRUD + L2 JWT - Roles: 5a8cf731-7288-42a2-ad23-51add6df029d
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

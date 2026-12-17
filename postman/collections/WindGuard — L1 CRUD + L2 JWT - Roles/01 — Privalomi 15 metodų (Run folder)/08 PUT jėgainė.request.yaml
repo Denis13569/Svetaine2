@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/parks/{{parkId}}/turbines/{{turbineId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "TEST-WT-01",
+      "manufacturer": "Vestas",
+      "model": "V126",
+      "ratedPowerKw": 3450,
+      "status": "maintenance"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("JSON atsakymas", () => pm.response.to.be.json);
+    language: text/javascript
+order: 8000
