@@ -1,26 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
-BASE="${BASE_URL:-http://localhost:5070}"
+BASE="http://localhost:5070"
 response="$(mktemp)"
 trap 'rm -f "$response"' EXIT
 
 call() {
   local expected="$1" method="$2" route="$3" payload="${4:-}" actual
   if [[ -n "$payload" ]]; then
-    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" -H 'Content-Type: application/json' --data "$payload")"
+    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" \
+      -H 'Content-Type: application/json' -H "Authorization: Bearer $ACCESS" --data "$payload")"
   else
-    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route")"
+    actual="$(curl -sS -o "$response" -w "%{http_code}" -X "$method" "$BASE$route" \
+      -H "Authorization: Bearer $ACCESS")"
   fi
   if [[ "$actual" != "$expected" ]]; then
-    printf 'ERROR %s %s: expected %s, got %s\n' "$method" "$route" "$expected" "$actual" >&2
+    printf 'FAIL %s %s: expected %s, got %s\n' "$method" "$route" "$expected" "$actual" >&2
     cat "$response" >&2
     exit 1
   fi
   printf 'OK %s %s = %s\n' "$method" "$route" "$actual"
 }
 
+ACCESS="$(curl -sS "$BASE/api/auth/login" -H 'Content-Type: application/json' \
+  -d '{"email":"admin@windguard.test","password":"TestOnlyPassword2026!"}' | jq -r '.accessToken')"
+[[ "$ACCESS" != "null" && -n "$ACCESS" ]] || { echo "No administrator token" >&2; exit 1; }
+
 call 200 GET '/api/parks?page=1&pageSize=5'
-jq -e '.total >= 5 and (.items | length) >= 5' "$response" >/dev/null
+jq -e '.total >= 5 and (.items | length) == 5' "$response" >/dev/null
 call 400 GET '/api/parks?page=0'
 call 404 GET '/api/parks/999999'
 call 400 POST '/api/parks' '{"name":"","location":""}'
@@ -47,4 +53,4 @@ call 404 GET "/api/parks/999999/turbines/$TURBINE/faults/$FAULT"
 call 204 DELETE "/api/parks/$PARK/turbines/$TURBINE/faults/$FAULT"
 call 204 DELETE "/api/parks/$PARK/turbines/$TURBINE"
 call 204 DELETE "/api/parks/$PARK"
-echo 'All 15 CRUD/LIST operations and error checks passed.'
+echo 'L1 CRUD/LIST and HTTP checks passed.'
