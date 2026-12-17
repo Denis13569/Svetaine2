@@ -80,3 +80,29 @@ Senoji L1 DB buvo kuriama per EF EnsureCreated. L2 nešalindamas jau esančių p
 - .github/workflows/ – CI ir pasirenkamas Azure publikavimas.
 
 Šioje versijoje frontend dar nėra; jis bus kuriamas 3 laboratorinio metu.
+
+
+## 3 laboratorinis – React + TypeScript naudotojo sąsaja
+
+Frontend yra kataloge [frontend/](frontend/), pilnos instrukcijos – [frontend/README.md](frontend/README.md).
+Prijunkite veikiančią L2 API ir antrame PowerShell lange vykdykite:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Svetainė: **http://localhost:5173**. Vite persiunčia `/api` užklausas į `http://localhost:5070`.
+
+UI realizuota registracija, prisijungimas, JWT atnaujinimas ir atsijungimas; trijų esybių CRUD formos,
+filtravimas, puslapiavimas, administratoriaus rolės/parkų teisių valdymas ir gedimų priskyrimas technikui.
+Naudojamas responsive dizainas, mobilus hamburgeris, originali SVG iliustracija, vektorinės ikonėlės,
+nestandartiniai šriftai, modalai, animacijos ir toast pranešimai.
+
+**Wireframe** prototipai: [apžvalga](docs/wireframes/01-dashboard.svg),
+[parkai](docs/wireframes/02-parks.svg),
+[gedimo forma](docs/wireframes/03-fault-modal.svg).
+Frontend testavimui GitHub Actions vykdo `npm run build`.
+
+

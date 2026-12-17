@@ -12,3 +12,13 @@ appsettings.Local.json
 **/TestResults/
 *.log
 .DS_Store
+# Vietines projekto kopijos
+/Svetaine/
+
+# Backend publikavimo failai
+/publish/
+/windguard-api.zip
+
+# Frontend sugeneruoti failai
+/frontend/node_modules/
+/frontend/dist/

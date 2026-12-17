@@ -82,9 +82,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+// CORS in production is restricted to explicitly configured frontend origins.
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (builder.Environment.IsDevelopment())
+    allowedOrigins = allowedOrigins.Append("http://localhost:5173").Distinct().ToArray();
 builder.Services.AddCors(options =>
-    options.AddPolicy("LocalReact", policy =>
-        policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod()));
+    options.AddPolicy("Frontend", policy =>
+        policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -98,7 +102,7 @@ if (app.Environment.IsDevelopment())
         options.RoutePrefix = "docs";
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "WindGuard API");
     });
-    app.UseCors("LocalReact");
+    // The policy is applied globally below for both local and hosted frontend.
 }
 
 if (app.Configuration.GetValue("Database:InitializeOnStartup", app.Environment.IsDevelopment()))
@@ -114,6 +118,7 @@ if (app.Configuration.GetValue("Database:InitializeOnStartup", app.Environment.I
 }
 
 if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGet("/health", async (WindGuardDbContext db) =>
