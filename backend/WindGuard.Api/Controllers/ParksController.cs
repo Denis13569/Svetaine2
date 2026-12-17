@@ -10,11 +10,15 @@ namespace WindGuard.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 [Route("api/parks")]
 [Produces("application/json")]
 public sealed class ParksController(WindGuardDbContext db, ParkAccessService access) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType(typeof(PagedResult<ParkResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<ParkResponse>>> List(
         [FromQuery] int page = 1, [FromQuery] int pageSize = 10,
         [FromQuery] string? search = null, [FromQuery] string? status = null)
@@ -30,10 +34,12 @@ public sealed class ParksController(WindGuardDbContext db, ParkAccessService acc
         var items = await query.OrderBy(p => p.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         return Ok(Paging.Create(items.Select(ParkResponse.From).ToList(),
-            page, pageSize, total, "/api/parks"));
+            page, pageSize, total, "/api/parks", search, status));
     }
 
     [HttpGet("{parkId:int}")]
+    [ProducesResponseType(typeof(ParkResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ParkResponse>> Get(int parkId)
     {
         if (!await access.CanRead(User, parkId)) return Forbid();
@@ -43,6 +49,8 @@ public sealed class ParksController(WindGuardDbContext db, ParkAccessService acc
 
     [Authorize(Roles = Roles.Administrator)]
     [HttpPost]
+    [ProducesResponseType(typeof(ParkResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ParkResponse>> Create([FromBody] ParkRequest request)
     {
         var park = new WindPark
@@ -56,6 +64,9 @@ public sealed class ParksController(WindGuardDbContext db, ParkAccessService acc
     }
 
     [HttpPut("{parkId:int}")]
+    [ProducesResponseType(typeof(ParkResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ParkResponse>> Update(int parkId, [FromBody] ParkRequest request)
     {
         if (!await access.CanManage(User, parkId)) return Forbid();
@@ -71,6 +82,9 @@ public sealed class ParksController(WindGuardDbContext db, ParkAccessService acc
 
     [Authorize(Roles = Roles.Administrator)]
     [HttpDelete("{parkId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int parkId)
     {
         var park = await db.Parks.FindAsync(parkId);
@@ -83,6 +97,8 @@ public sealed class ParksController(WindGuardDbContext db, ParkAccessService acc
     }
 
     [HttpGet("{parkId:int}/summary")]
+    [ProducesResponseType(typeof(ParkSummary), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ParkSummary>> Summary(int parkId)
     {
         if (!await access.CanRead(User, parkId)) return Forbid();
