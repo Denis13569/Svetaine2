@@ -57,12 +57,10 @@ export function AppShell() {
             aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={23} /> : <Menu size={23} />}</button>
           <span className="topbar__breadcrumb">WindGuard <span>/</span> <b>{location.pathname.startsWith('/users') ? 'Naudotojai' : location.pathname.startsWith('/parks') ? 'Vėjo parkai' : 'Apžvalga'}</b></span>
         </div>
-        <div className="topbar__right"><span className="online-dot" /><span>Sistema veikia lokaliai</span></div>
       </header>
       <main className="main-content"><Outlet /></main>
       <footer className="footer">
         <span>© {new Date().getFullYear()} WindGuard · Vėjo parkų valdymas</span>
-        <span>REST API <span className="footer-dot">·</span> React + TypeScript</span>
       </footer>
     </div>
   </div>;

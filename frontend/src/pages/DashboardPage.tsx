@@ -73,7 +73,6 @@ export function DashboardPage() {
           <Link className="btn btn--outline btn--wide" to="/parks">Peržiūrėti parkus <ArrowRight size={16} /></Link>
         </section>
       </div>
-      <div className="info-strip"><ShieldAlert size={20} /><div><strong>Duomenys atnaujinami iš tikros REST API</strong><p>Šis skydelis naudoja parkų sąrašą ir kiekvieno parko statistikos metodą. Jėgainių duomenys nėra imituojami.</p></div></div>
     </div>}
   </div>;
 }
