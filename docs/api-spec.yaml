@@ -1,0 +1,2000 @@
+openapi: 3.0.4
+info:
+  title: WindGuard REST API
+  version: 1.0.0
+  description: Vėjo jėgainių parkų priežiūra. Projekto versija a8c1bea. Pavyzdžiai iliustraciniai. Kūrimo ir šalinimo
+    operacijas bandykite vietinėje aplinkoje.
+paths:
+  /api/auth/register:
+    post:
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: ieva@example.org
+              password: TikPavyzdys-2026
+              displayName: Ieva Vėja
+      responses:
+        '201':
+          description: Įrašas sukurtas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+                  tokenType:
+                    type: string
+                  expiresInSeconds:
+                    type: integer
+                  role:
+                    type: string
+                  userId:
+                    type: integer
+                required:
+                - accessToken
+                - refreshToken
+                - tokenType
+                - expiresInSeconds
+                - role
+                - userId
+              example:
+                accessToken: demo.jwt.1
+                refreshToken: demo-refresh-1
+                tokenType: Bearer
+                expiresInSeconds: 900
+                role: technician
+                userId: 7
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '409':
+          description: Duomenų konfliktas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: register
+      summary: Registruoti paskyrą
+      description: Vieša. Naujam naudotojui suteikiamas techniko vaidmuo. Pasikartojantis el. paštas sukelia konfliktą.
+      security: []
+  /api/auth/login:
+    post:
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: ieva@example.org
+              password: TikPavyzdys-2026
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+                  tokenType:
+                    type: string
+                  expiresInSeconds:
+                    type: integer
+                  role:
+                    type: string
+                  userId:
+                    type: integer
+                required:
+                - accessToken
+                - refreshToken
+                - tokenType
+                - expiresInSeconds
+                - role
+                - userId
+              example:
+                accessToken: demo.jwt.1
+                refreshToken: demo-refresh-1
+                tokenType: Bearer
+                expiresInSeconds: 900
+                role: technician
+                userId: 7
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: login
+      summary: Prisijungti
+      description: Vieša. Teisingai įvedus el. paštą ir slaptažodį grąžinami du žetonai.
+      security: []
+  /api/auth/refresh:
+    post:
+      tags:
+      - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+            example:
+              refreshToken: demo-refresh-1
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+                  tokenType:
+                    type: string
+                  expiresInSeconds:
+                    type: integer
+                  role:
+                    type: string
+                  userId:
+                    type: integer
+                required:
+                - accessToken
+                - refreshToken
+                - tokenType
+                - expiresInSeconds
+                - role
+                - userId
+              example:
+                accessToken: demo.jwt.2
+                refreshToken: demo-refresh-2
+                tokenType: Bearer
+                expiresInSeconds: 900
+                role: technician
+                userId: 7
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: refresh
+      summary: Atnaujinti sesiją
+      description: JWT nereikia. Sėkmingai panaudotas atnaujinimo žetonas antrą kartą nebegalioja.
+      security: []
+  /api/auth/logout:
+    post:
+      tags:
+      - Auth
+      responses:
+        '204':
+          description: Operacija atlikta, atsakymo kūno nėra
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+      operationId: logout
+      summary: Atsijungti
+      description: Atšaukiami visi prisijungusio naudotojo prieigos ir atnaujinimo žetonai.
+  /api/auth/me:
+    get:
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  email:
+                    type: string
+                  displayName:
+                    type: string
+                  role:
+                    type: string
+                  isActive:
+                    type: boolean
+                  parkIds:
+                    type: array
+                    items:
+                      type: integer
+                required:
+                - id
+                - email
+                - displayName
+                - role
+                - isActive
+                - parkIds
+              example:
+                id: 7
+                email: ieva@example.org
+                displayName: Ieva Vėja
+                role: technician
+                isActive: true
+                parkIds:
+                - 1
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+      operationId: me
+      summary: Gauti savo profilį
+      description: Prisijungusiam naudotojui grąžinamas jo vaidmuo ir parkų narystės.
+  /api/parks/{parkId}/turbines/{turbineId}/faults/{faultId}/assignment:
+    get:
+      tags:
+      - FaultAssignmentRead
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      - name: faultId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 3
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  technicianUserId:
+                    type: integer
+              example:
+                technicianUserId: 7
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: getAssignment
+      summary: Sužinoti, kas atsakingas
+      description: Parko narys arba administratorius. Jei technikas nepaskirtas, grąžinamas tuščias JSON objektas.
+    put:
+      tags:
+      - Faults
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      - name: faultId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+            example:
+              technicianUserId: 7
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  faultId:
+                    type: integer
+                  technicianUserId:
+                    type: integer
+                required:
+                - faultId
+                - technicianUserId
+              example:
+                faultId: 3
+                technicianUserId: 7
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: assign
+      summary: Paskirti techniką
+      description: Valdytojas arba administratorius. Technikas turi būti aktyvus ir priklausyti pasirinktam parkui.
+  /api/parks/{parkId}/turbines/{turbineId}/faults:
+    get:
+      tags:
+      - Faults
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+        example: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 10
+          minimum: 1
+          maximum: 100
+        example: 10
+      - name: search
+        in: query
+        schema:
+          type: string
+        example: kaista
+      - name: priority
+        in: query
+        schema:
+          type: string
+        example: high
+      - name: status
+        in: query
+        schema:
+          type: string
+        example: new
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaultResponsePagedResult'
+              example:
+                items:
+                - title: Generatorius kaista
+                  description: Kyla temperatūra.
+                  priority: high
+                  status: new
+                  id: 3
+                  parkId: 1
+                  turbineId: 2
+                  reportedAt: '2026-12-10T09:00:00Z'
+                  links:
+                    self:
+                      href: /api/parks/1/turbines/2/faults/3
+                    turbine:
+                      href: /api/parks/1/turbines/2
+                    park:
+                      href: /api/parks/1
+                page: 1
+                pageSize: 10
+                total: 1
+                totalPages: 1
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2/faults?page=1&pageSize=10&priority=high
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: listFaults
+      summary: Atrinkti gedimus
+      description: Parko narys arba administratorius. Galima nurodyti paieškos tekstą ir būseną.
+    post:
+      tags:
+      - Faults
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaultRequest'
+            example:
+              title: Generatorius kaista
+              description: Kyla temperatūra.
+              priority: high
+              status: new
+      responses:
+        '201':
+          description: Įrašas sukurtas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaultResponse'
+              example:
+                title: Generatorius kaista
+                description: Kyla temperatūra.
+                priority: high
+                status: new
+                id: 3
+                parkId: 1
+                turbineId: 2
+                reportedAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2/faults/3
+                  turbine:
+                    href: /api/parks/1/turbines/2
+                  park:
+                    href: /api/parks/1
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Sukurto ištekliaus arba narių sąrašo adresas
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: createFault
+      summary: Sukurti gedimą
+      description: Parko narys arba administratorius. Techniko užregistruotas gedimas automatiškai priskiriamas
+        jam.
+  /api/parks/{parkId}/turbines/{turbineId}/faults/{faultId}:
+    get:
+      tags:
+      - Faults
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      - name: faultId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 3
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaultResponse'
+              example:
+                title: Generatorius kaista
+                description: Kyla temperatūra.
+                priority: high
+                status: new
+                id: 3
+                parkId: 1
+                turbineId: 2
+                reportedAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2/faults/3
+                  turbine:
+                    href: /api/parks/1/turbines/2
+                  park:
+                    href: /api/parks/1
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: getFault
+      summary: Gauti gedimą
+      description: Parko narys arba administratorius. Tikrinamas visas kelias iki įrašo.
+    put:
+      tags:
+      - Faults
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      - name: faultId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaultRequest'
+            example:
+              title: Generatorius kaista
+              description: Kyla temperatūra.
+              priority: high
+              status: in_progress
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaultResponse'
+              example:
+                title: Generatorius kaista
+                description: Kyla temperatūra.
+                priority: high
+                status: in_progress
+                id: 3
+                parkId: 1
+                turbineId: 2
+                reportedAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2/faults/3
+                  turbine:
+                    href: /api/parks/1/turbines/2
+                  park:
+                    href: /api/parks/1
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: updateFault
+      summary: Atnaujinti gedimą
+      description: Administratorius, parko valdytojas arba šiam gedimui paskirtas technikas.
+    delete:
+      tags:
+      - Faults
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      - name: faultId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 3
+      responses:
+        '204':
+          description: Operacija atlikta, atsakymo kūno nėra
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: deleteFault
+      summary: Pašalinti gedimą
+      description: Administratorius arba šio parko valdytojas.
+  /health:
+    get:
+      tags:
+      - Health
+      operationId: health
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                required:
+                - status
+              example:
+                status: healthy
+        '503':
+          description: Nepavyko prisijungti prie duomenų bazės
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                status: 503
+                detail: MySQL neprieinama.
+      summary: Patikrinti API būseną
+      description: Vieša. API patikrina ryšį su „MySQL“. Jei ryšio nėra, grąžina 503.
+      security: []
+  /api/parks/{parkId}/members:
+    get:
+      tags:
+      - ParkMembers
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    userId:
+                      type: integer
+                    email:
+                      type: string
+                    displayName:
+                      type: string
+                    role:
+                      type: string
+                  required:
+                  - userId
+                  - email
+                  - displayName
+                  - role
+              example:
+              - userId: 7
+                email: ieva@example.org
+                displayName: Ieva Vėja
+                role: technician
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: members
+      summary: Peržiūrėti parko narius
+      description: Tik administratorius. Grąžinami pasirinktam parkui priskirti naudotojai.
+    post:
+      tags:
+      - ParkMembers
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+            example:
+              userId: 7
+      responses:
+        '201':
+          description: Įrašas sukurtas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  parkId:
+                    type: integer
+                  userId:
+                    type: integer
+                required:
+                - id
+                - parkId
+                - userId
+              example:
+                id: 12
+                parkId: 1
+                userId: 7
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Sukurto ištekliaus arba narių sąrašo adresas
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: addMember
+      summary: Suteikti prieigą prie parko
+      description: Tik administratorius. Neaktyvi paskyra arba jau esanti narystė sukelia konfliktą.
+  /api/parks/{parkId}/members/{userId}:
+    delete:
+      tags:
+      - ParkMembers
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 7
+      responses:
+        '204':
+          description: Operacija atlikta, atsakymo kūno nėra
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: removeMember
+      summary: Panaikinti narystę
+      description: Tik administratorius. Paskyra išlieka, pašalinama jos narystė nurodytame parke.
+  /api/parks:
+    get:
+      tags:
+      - Parks
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+        example: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 10
+          minimum: 1
+          maximum: 100
+        example: 10
+      - name: search
+        in: query
+        schema:
+          type: string
+        example: Šilutė
+      - name: status
+        in: query
+        schema:
+          type: string
+        example: active
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkResponsePagedResult'
+              example:
+                items:
+                - name: Šilutės parkas
+                  location: Šilutė
+                  description: Pajūrio zona
+                  status: active
+                  id: 1
+                  createdAt: '2026-12-10T09:00:00Z'
+                  links:
+                    self:
+                      href: /api/parks/1
+                    turbines:
+                      href: /api/parks/1/turbines
+                    summary:
+                      href: /api/parks/1/summary
+                page: 1
+                pageSize: 10
+                total: 1
+                totalPages: 1
+                links:
+                  self:
+                    href: /api/parks?page=1&pageSize=10
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+      operationId: listParks
+      summary: Atrinkti parkus
+      description: Prisijungęs naudotojas mato jam prieinamus parkus. Galima nurodyti paieškos tekstą ir būseną.
+    post:
+      tags:
+      - Parks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParkRequest'
+            example:
+              name: Šilutės parkas
+              location: Šilutė
+              description: Pajūrio zona
+              status: active
+      responses:
+        '201':
+          description: Įrašas sukurtas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkResponse'
+              example:
+                name: Šilutės parkas
+                location: Šilutė
+                description: Pajūrio zona
+                status: active
+                id: 1
+                createdAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1
+                  turbines:
+                    href: /api/parks/1/turbines
+                  summary:
+                    href: /api/parks/1/summary
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Sukurto ištekliaus arba narių sąrašo adresas
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: createPark
+      summary: Sukurti parką
+      description: Tik administratorius.
+  /api/parks/{parkId}:
+    get:
+      tags:
+      - Parks
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkResponse'
+              example:
+                name: Šilutės parkas
+                location: Šilutė
+                description: Pajūrio zona
+                status: active
+                id: 1
+                createdAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1
+                  turbines:
+                    href: /api/parks/1/turbines
+                  summary:
+                    href: /api/parks/1/summary
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: getPark
+      summary: Gauti parką
+      description: Parko narys arba administratorius. Tikrinamas visas kelias iki įrašo.
+    put:
+      tags:
+      - Parks
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParkRequest'
+            example:
+              name: Šilutės parkas
+              location: Šilutė
+              description: Pajūrio zona
+              status: inactive
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkResponse'
+              example:
+                name: Šilutės parkas
+                location: Šilutė
+                description: Pajūrio zona
+                status: inactive
+                id: 1
+                createdAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1
+                  turbines:
+                    href: /api/parks/1/turbines
+                  summary:
+                    href: /api/parks/1/summary
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: updatePark
+      summary: Atnaujinti parką
+      description: Administratorius arba priskirtas valdytojas.
+    delete:
+      tags:
+      - Parks
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      responses:
+        '204':
+          description: Operacija atlikta, atsakymo kūno nėra
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+      operationId: deletePark
+      summary: Pašalinti parką
+      description: Tik administratorius. Parke neturi likti jėgainių.
+  /api/parks/{parkId}/summary:
+    get:
+      tags:
+      - Parks
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParkSummary'
+              example:
+                parkId: 1
+                parkName: Šilutės parkas
+                totalTurbines: 2
+                operatingTurbines: 1
+                totalFaults: 4
+                activeFaults: 1
+                criticalFaults: 0
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: summary
+      summary: Gauti parko suvestinę
+      description: Parko narys arba administratorius. Aktyvūs gedimai yra nauji arba vykdomi. Kritinių gedimų
+        skaičius apima tik aktyvius įrašus.
+  /api/parks/{parkId}/technicians:
+    get:
+      tags:
+      - ParkTechnicians
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    email:
+                      type: string
+                    displayName:
+                      type: string
+                    role:
+                      type: string
+                    isActive:
+                      type: boolean
+                  required:
+                  - id
+                  - email
+                  - displayName
+                  - role
+                  - isActive
+              example:
+              - id: 7
+                email: ieva@example.org
+                displayName: Ieva Vėja
+                role: technician
+                isActive: true
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: technicians
+      summary: Atrinkti parko technikus
+      description: Valdytojui arba administratoriui pateikiami tik aktyvūs parko technikai.
+  /api/parks/{parkId}/turbines:
+    get:
+      tags:
+      - Turbines
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 1
+          minimum: 1
+        example: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          format: int32
+          default: 10
+          minimum: 1
+          maximum: 100
+        example: 10
+      - name: search
+        in: query
+        schema:
+          type: string
+        example: Vestas
+      - name: status
+        in: query
+        schema:
+          type: string
+        example: operating
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurbineResponsePagedResult'
+              example:
+                items:
+                - name: ŠIL-01
+                  manufacturer: Vestas
+                  model: V126
+                  ratedPowerKw: 3450
+                  status: operating
+                  id: 2
+                  parkId: 1
+                  createdAt: '2026-12-10T09:00:00Z'
+                  links:
+                    self:
+                      href: /api/parks/1/turbines/2
+                    park:
+                      href: /api/parks/1
+                    faults:
+                      href: /api/parks/1/turbines/2/faults
+                page: 1
+                pageSize: 10
+                total: 1
+                totalPages: 1
+                links:
+                  self:
+                    href: /api/parks/1/turbines?page=1&pageSize=10
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: listTurbines
+      summary: Atrinkti jėgaines
+      description: Parko narys arba administratorius. Galima nurodyti paieškos tekstą ir būseną.
+    post:
+      tags:
+      - Turbines
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurbineRequest'
+            example:
+              name: ŠIL-01
+              manufacturer: Vestas
+              model: V126
+              ratedPowerKw: 3450
+              status: operating
+      responses:
+        '201':
+          description: Įrašas sukurtas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurbineResponse'
+              example:
+                name: ŠIL-01
+                manufacturer: Vestas
+                model: V126
+                ratedPowerKw: 3450
+                status: operating
+                id: 2
+                parkId: 1
+                createdAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2
+                  park:
+                    href: /api/parks/1
+                  faults:
+                    href: /api/parks/1/turbines/2/faults
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Sukurto ištekliaus arba narių sąrašo adresas
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: createTurbine
+      summary: Sukurti jėgainę
+      description: Administratorius arba parko valdytojas. Pavadinimas parke turi būti unikalus.
+  /api/parks/{parkId}/turbines/{turbineId}:
+    get:
+      tags:
+      - Turbines
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurbineResponse'
+              example:
+                name: ŠIL-01
+                manufacturer: Vestas
+                model: V126
+                ratedPowerKw: 3450
+                status: operating
+                id: 2
+                parkId: 1
+                createdAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2
+                  park:
+                    href: /api/parks/1
+                  faults:
+                    href: /api/parks/1/turbines/2/faults
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+      operationId: getTurbine
+      summary: Gauti jėgainę
+      description: Parko narys arba administratorius. Tikrinamas visas kelias iki įrašo.
+    put:
+      tags:
+      - Turbines
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurbineRequest'
+            example:
+              name: ŠIL-01
+              manufacturer: Vestas
+              model: V126
+              ratedPowerKw: 3450
+              status: maintenance
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurbineResponse'
+              example:
+                name: ŠIL-01
+                manufacturer: Vestas
+                model: V126
+                ratedPowerKw: 3450
+                status: maintenance
+                id: 2
+                parkId: 1
+                createdAt: '2026-12-10T09:00:00Z'
+                links:
+                  self:
+                    href: /api/parks/1/turbines/2
+                  park:
+                    href: /api/parks/1
+                  faults:
+                    href: /api/parks/1/turbines/2/faults
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: updateTurbine
+      summary: Atnaujinti jėgainę
+      description: Administratorius arba parko valdytojas. Pavadinimas parke turi būti unikalus.
+    delete:
+      tags:
+      - Turbines
+      parameters:
+      - name: parkId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 1
+      - name: turbineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 2
+      responses:
+        '204':
+          description: Operacija atlikta, atsakymo kūno nėra
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+      operationId: deleteTurbine
+      summary: Pašalinti jėgainę
+      description: Tik administratorius. Prieš šalinant reikia pašalinti gedimų įrašus.
+  /api/users:
+    get:
+      tags:
+      - Users
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    email:
+                      type: string
+                    displayName:
+                      type: string
+                    role:
+                      type: string
+                    isActive:
+                      type: boolean
+                  required:
+                  - id
+                  - email
+                  - displayName
+                  - role
+                  - isActive
+              example:
+              - id: 7
+                email: ieva@example.org
+                displayName: Ieva Vėja
+                role: technician
+                isActive: true
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+      operationId: users
+      summary: Peržiūrėti naudotojus
+      description: Tik administratorius. Sąraše pateikiami paskyrų duomenys ir vaidmenys.
+  /api/users/{userId}/role:
+    put:
+      tags:
+      - Users
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+        example: 7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+            example:
+              role: manager
+      responses:
+        '200':
+          description: Užklausa įvykdyta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  email:
+                    type: string
+                  role:
+                    type: string
+                required:
+                - id
+                - email
+                - role
+              example:
+                id: 7
+                email: ieva@example.org
+                role: manager
+        '400':
+          description: Netinkami duomenys arba parametrai
+        '401':
+          description: Neteisingi prisijungimo duomenys arba negaliojantis žetonas
+        '403':
+          description: Trūksta teisių
+        '404':
+          description: Išteklius nerastas
+        '409':
+          description: Duomenų konfliktas
+        '415':
+          description: Nepalaikomas užklausos turinio tipas
+      operationId: role
+      summary: Pakeisti vaidmenį
+      description: Tik administratorius. Paskutiniam administratoriui negalima panaikinti šio vaidmens.
+components:
+  schemas:
+    AssignmentRequest:
+      type: object
+      properties:
+        technicianUserId:
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+          format: int32
+      additionalProperties: false
+      required:
+      - technicianUserId
+    ChangeRoleRequest:
+      required:
+      - role
+      type: object
+      properties:
+        role:
+          minLength: 1
+          pattern: ^(administrator|manager|technician)$
+          type: string
+      additionalProperties: false
+    FaultRequest:
+      required:
+      - description
+      - priority
+      - status
+      - title
+      type: object
+      properties:
+        title:
+          maxLength: 160
+          minLength: 3
+          type: string
+        description:
+          maxLength: 2000
+          minLength: 5
+          type: string
+        priority:
+          minLength: 1
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          - critical
+        status:
+          minLength: 1
+          type: string
+          enum:
+          - new
+          - in_progress
+          - resolved
+          - closed
+      additionalProperties: false
+    FaultResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        parkId:
+          type: integer
+          format: int32
+        turbineId:
+          type: integer
+          format: int32
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        reportedAt:
+          type: string
+          format: date-time
+        links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceLink'
+          nullable: true
+      additionalProperties: false
+    FaultResponsePagedResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaultResponse'
+          nullable: true
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceLink'
+          nullable: true
+      additionalProperties: false
+    LoginRequest:
+      required:
+      - email
+      - password
+      type: object
+      properties:
+        email:
+          minLength: 1
+          type: string
+          format: email
+        password:
+          minLength: 1
+          type: string
+      additionalProperties: false
+    MembershipRequest:
+      type: object
+      properties:
+        userId:
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+          format: int32
+      additionalProperties: false
+      required:
+      - userId
+    ParkRequest:
+      required:
+      - location
+      - name
+      - status
+      type: object
+      properties:
+        name:
+          maxLength: 120
+          minLength: 2
+          type: string
+        location:
+          maxLength: 160
+          minLength: 2
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 0
+          type: string
+          nullable: true
+        status:
+          minLength: 1
+          type: string
+          enum:
+          - active
+          - planned
+          - inactive
+      additionalProperties: false
+    ParkResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceLink'
+          nullable: true
+      additionalProperties: false
+    ParkResponsePagedResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParkResponse'
+          nullable: true
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceLink'
+          nullable: true
+      additionalProperties: false
+    ParkSummary:
+      type: object
+      properties:
+        parkId:
+          type: integer
+          format: int32
+        parkName:
+          type: string
+          nullable: true
+        totalTurbines:
+          type: integer
+          format: int32
+        operatingTurbines:
+          type: integer
+          format: int32
+        totalFaults:
+          type: integer
+          format: int32
+        activeFaults:
+          type: integer
+          format: int32
+        criticalFaults:
+          type: integer
+          format: int32
+      additionalProperties: false
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        status:
+          type: integer
+          format: int32
+          nullable: true
+        detail:
+          type: string
+          nullable: true
+        instance:
+          type: string
+          nullable: true
+      additionalProperties: {}
+    RefreshRequest:
+      required:
+      - refreshToken
+      type: object
+      properties:
+        refreshToken:
+          minLength: 1
+          type: string
+      additionalProperties: false
+    RegisterRequest:
+      required:
+      - displayName
+      - email
+      - password
+      type: object
+      properties:
+        email:
+          maxLength: 256
+          minLength: 0
+          type: string
+          format: email
+        password:
+          maxLength: 128
+          minLength: 12
+          type: string
+        displayName:
+          maxLength: 120
+          minLength: 2
+          type: string
+      additionalProperties: false
+    ResourceLink:
+      type: object
+      properties:
+        href:
+          type: string
+          nullable: true
+      additionalProperties: false
+    TurbineRequest:
+      required:
+      - manufacturer
+      - model
+      - name
+      - status
+      - ratedPowerKw
+      type: object
+      properties:
+        name:
+          maxLength: 120
+          minLength: 2
+          type: string
+        manufacturer:
+          maxLength: 120
+          minLength: 2
+          type: string
+        model:
+          maxLength: 120
+          minLength: 2
+          type: string
+        ratedPowerKw:
+          maximum: 100000.0
+          minimum: 0.01
+          type: number
+          format: double
+        status:
+          minLength: 1
+          type: string
+          enum:
+          - operating
+          - stopped
+          - maintenance
+      additionalProperties: false
+    TurbineResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        parkId:
+          type: integer
+          format: int32
+        name:
+          type: string
+          nullable: true
+        manufacturer:
+          type: string
+          nullable: true
+        model:
+          type: string
+          nullable: true
+        ratedPowerKw:
+          type: number
+          format: double
+        status:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceLink'
+          nullable: true
+      additionalProperties: false
+    TurbineResponsePagedResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurbineResponse'
+          nullable: true
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+        links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ResourceLink'
+          nullable: true
+      additionalProperties: false
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+tags:
+- name: Auth
+- name: FaultAssignmentRead
+- name: Faults
+- name: Health
+- name: ParkMembers
+- name: Parks
+- name: ParkTechnicians
+- name: Turbines
+- name: Users
+servers:
+- url: http://localhost:5070
+  description: Vietinė aplinka
+- url: https://app-windguard-api-cafkd4ctdvfgczgu.swedencentral-01.azurewebsites.net
+  description: Veikianti API
+security:
+- bearerAuth: []
