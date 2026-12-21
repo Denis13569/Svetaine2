@@ -206,7 +206,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .chip { display: inline-flex; align-items: center; white-space: nowrap; justify-content: center; font-size: .7rem; font-weight: 800; border-radius: 30px; padding: 6px 11px; color: #517668; background: #e8f4ec; }
 .chip--planned, .chip--maintenance, .chip--in_progress, .chip--medium { background: #fff4e0; color: #be8f37; }
 .chip--inactive, .chip--stopped, .chip--high { background: #feeee6; color: #c7784f; }
-.chip--critical { background: #fce8e7; color: #c04c49; }
+.chip--critical { background: #fce8e7; color: #d6150e; }
 .chip--new { background: #e6f0fb; color: #5187ba; }
 .chip--resolved, .chip--operating, .chip--active { background: #e6f5eb; color: #458b60; }
 .chip--closed { background: #ebeeef; color: #7e8d92; }
